@@ -129,6 +129,7 @@ class Mastodon(Site):
         self.dispatch["iceshrimp"] = self.do_misskey
         self.dispatch["pleroma"] = self.do_mastodon
         self.dispatch["akkoma"] = self.do_mastodon
+        self.dispatch["fedibird"] = self.do_mastodon
         self.dispatch["bridgy-fed"] = self.do_nothing
 
     async def sniff(self, domain: str) -> str:
