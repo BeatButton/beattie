@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, TypedDict
 import toml
 
 from beattie.utils.etc import translate_bbcode
-from beattie.utils.exceptions import ResponseError
 
 from .site import Site
 
@@ -20,6 +19,9 @@ if TYPE_CHECKING:
         user: str
         api_key: str
 
+    class Files(TypedDict):
+        original: File
+
     class File(TypedDict):
         url: str
 
@@ -27,11 +29,8 @@ if TYPE_CHECKING:
         artist: list[str]
 
     class Post(TypedDict):
-        file: File
+        files: Files
         tags: Tags
-
-    class Response(TypedDict):
-        posts: list[Post]
 
 
 class E621(Site):
@@ -59,20 +58,16 @@ class E621(Site):
     async def handler(self, _ctx: CrosspostContext, queue: FragmentQueue, post_id: str):
         if not post_id.isnumeric():
             post_id = f"{int(post_id, 32)}"
-        params = {"tags": f"id:{post_id}"}
-        api_url = "https://e621.net/posts.json"
+        params = {"mode": "extended"}
+        api_url = f"https://e621.net/posts/{post_id}.json"
         async with self.cog.get(api_url, params=params, headers=self.headers) as resp:
-            data: Response = resp.json()
-        try:
-            post = data["posts"][0]
-        except IndexError:
-            raise ResponseError(404, api_url) from None
+            post: Post = resp.json()
 
         queue.author = " ".join(sorted(post["tags"]["artist"]))
 
         queue.link = f"https://e621.net/posts/{post_id}"
 
-        queue.push_file(post["file"]["url"])
+        queue.push_file(post["files"]["original"]["url"])
 
         if text := post.get("description"):
             queue.push_text(translate_bbcode(text))
