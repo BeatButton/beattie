@@ -32,11 +32,16 @@ if TYPE_CHECKING:
         files: Files
         tags: Tags
 
+    Posts = list[Post]
+
+    class Pool(TypedDict):
+        post_ids: list[int]
+
 
 class E621(Site):
     name = "e621"
     pattern = re.compile(
-        r"https?://(?:www\.)?e621\.net/p(?:ost(?:s|/show))?/([0-9a-v]+)",
+        r"(https?://(?:www\.)?e621\.net/p(?:(?:ost|ool)(?:s|/show))?/([0-9a-v]+))",
     )
 
     headers: dict[str, str]
@@ -55,19 +60,42 @@ class E621(Site):
             auth_slug = b64encode(f"{user}:{key}".encode()).decode()
             self.headers = {"Authorization": f"Basic {auth_slug}"}
 
-    async def handler(self, _ctx: CrosspostContext, queue: FragmentQueue, post_id: str):
-        if not post_id.isnumeric():
-            post_id = f"{int(post_id, 32)}"
-        params = {"mode": "extended"}
-        api_url = f"https://e621.net/posts/{post_id}.json"
-        async with self.cog.get(api_url, params=params, headers=self.headers) as resp:
-            post: Post = resp.json()
+    async def handler(
+        self,
+        _ctx: CrosspostContext,
+        queue: FragmentQueue,
+        link: str,
+        item_id: str,
+    ):
+        if not item_id.isnumeric():
+            item_id = f"{int(item_id, 32)}"
+
+        if "pool" in link:
+            queue.link = f"https://e621.net/pools/{item_id}"
+            async with self.cog.get(
+                "https://e621.net/posts.json",
+                headers=self.headers,
+                params={"tags": f"pool:{item_id}", "mode": "extended"},
+            ) as resp:
+                posts: Posts = resp.json()[::-1]
+            post = posts[0]
+            rest = posts[1:]
+        else:
+            queue.link = f"https://e621.net/posts/{item_id}"
+            async with self.cog.get(
+                f"https://e621.net/posts/{item_id}.json",
+                headers=self.headers,
+                params={"mode": "extended"},
+            ) as resp:
+                post: Post = resp.json()
+            rest = []
 
         queue.author = " ".join(sorted(post["tags"]["artist"]))
 
-        queue.link = f"https://e621.net/posts/{post_id}"
-
         queue.push_file(post["files"]["original"]["url"])
+
+        for post in rest:
+            queue.push_file(post["files"]["original"]["url"])
 
         if text := post.get("description"):
             queue.push_text(translate_bbcode(text))
