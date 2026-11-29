@@ -78,7 +78,7 @@ class E621(Site):
                 params={"tags": f"pool:{item_id}", "mode": "extended"},
             ) as resp:
                 posts: Posts = resp.json()[::-1]
-            post = posts[0]
+            first = posts[0]
             rest = posts[1:]
         else:
             queue.link = f"https://e621.net/posts/{item_id}"
@@ -87,18 +87,18 @@ class E621(Site):
                 headers=self.headers,
                 params={"mode": "extended"},
             ) as resp:
-                post: Post = resp.json()
+                first: Post = resp.json()
             rest = []
 
-        queue.author = " ".join(sorted(post["tags"]["artist"]))
+        queue.author = " ".join(sorted(first["tags"]["artist"]))
 
-        queue.push_file(post["files"]["original"]["url"])
+        queue.push_file(first["files"]["original"]["url"])
 
         for post in rest:
             queue.push_file(post["files"]["original"]["url"])
 
-        if text := post.get("description"):
+        if text := first.get("description"):
             queue.push_text(translate_bbcode(text))
 
-        if sources := post.get("sources"):
+        if sources := first.get("sources"):
             queue.push_text(sources[-1], quote=False, force=True)
