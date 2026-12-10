@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import re
+    from collections.abc import Sequence
 
     from discord.ext.commands import Cooldown
 
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
 class Site(ABC):
     cog: Crosspost
     name: str
-    pattern: re.Pattern[str]
+    pattern: re.Pattern[str] | Sequence[re.Pattern[str]]
     cooldown: Cooldown | None = None
     concurrent: bool = True
 

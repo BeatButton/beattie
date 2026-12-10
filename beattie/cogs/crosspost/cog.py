@@ -346,8 +346,13 @@ class Crosspost(Cog):
             for site in self.sites:
                 if site.name in blacklist:
                     continue
-                if m := site.pattern.search(link):
-                    matches.append((m, site))
+                patterns = site.pattern
+                if isinstance(patterns, re.Pattern):
+                    patterns = [patterns]
+                for pat in patterns:
+                    if m := pat.search(link):
+                        matches.append((m, site))
+                        break
 
             for m, site in matches:
                 name = site.name
