@@ -50,9 +50,10 @@ TUMBLR_SCRIPT_SELECTOR = ".//script[contains(text(),'window.launcher')]"
 
 class Tumblr(Site):
     name = "tumblr"
-    pattern = re.compile(
-        r"https?://(?:(?:www\.)?tumb(?:lr|ex)\.com/)?"
-        r"([\w-]+)(?:/|\.tumblr(?:\.com)?/post/)(\d+)",
+    pattern = (
+        re.compile(r"https?://(?:www\.)?([\w-]+)\.tumblr\.com/(?:post/)?(\d+)"),
+        re.compile(r"https?://(?:www\.)?tumblr\.com/([\w-]+)/(\d+)"),
+        re.compile(r"https?://(?:www\.)?tumbex\.com/([\w-]+)\.tumblr/post/(\d+)"),
     )
 
     def __init__(self, cog: Crosspost):
